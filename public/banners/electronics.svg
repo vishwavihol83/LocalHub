@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="url(#g5)"/>
+  <circle cx="650" cy="110" r="160" fill="#2457D6" fill-opacity="0.28"/>
+  <rect x="64" y="72" width="165" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.14"/>
+  <text x="88" y="95" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="14" font-weight="600">ELECTRONICS</text>
+  <g transform="translate(480, 95)">
+    <rect x="15" y="25" width="215" height="150" rx="18" fill="#FFFFFF" fill-opacity="0.94"/>
+    <rect x="33" y="43" width="179" height="108" rx="8" fill="#EEF4FF"/>
+    <path d="M0 190H245L232 212H13L0 190Z" fill="#FFFFFF" fill-opacity="0.85"/>
+    <circle cx="122" cy="96" r="24" fill="#2457D6" fill-opacity="0.22"/>
+  </g>
+  <defs>
+    <linearGradient id="g5" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#14264B"/>
+      <stop offset="1" stop-color="#1E3A8A"/>
+    </linearGradient>
+  </defs>
+</svg>

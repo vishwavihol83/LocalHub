@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="url(#g7)"/>
+  <circle cx="660" cy="110" r="170" fill="#FFFFFF" fill-opacity="0.12"/>
+  <rect x="64" y="72" width="230" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.16"/>
+  <text x="86" y="95" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="14" font-weight="600">EVENTS &amp; EXPERIENCES</text>
+  <g transform="translate(475, 105)">
+    <rect x="20" y="55" width="210" height="125" rx="20" fill="#FFFFFF" fill-opacity="0.95"/>
+    <line x1="88" y1="55" x2="88" y2="180" stroke="#2457D6" stroke-width="4" stroke-dasharray="8 8"/>
+    <circle cx="152" cy="118" r="24" fill="#2457D6" fill-opacity="0.16"/>
+    <path d="M152 102L157 113L169 115L160 123L162 135L152 129L142 135L144 123L135 115L147 113L152 102Z" fill="#2457D6"/>
+  </g>
+  <defs>
+    <linearGradient id="g7" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3730A3"/>
+      <stop offset="1" stop-color="#2457D6"/>
+    </linearGradient>
+  </defs>
+</svg>

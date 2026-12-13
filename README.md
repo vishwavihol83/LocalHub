@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LocalHub — Discover More. Save More. Live Local.
 
-## Getting Started
+LocalHub is a local offers discovery marketplace starting in **Ahmedabad** and **Gandhinagar** (Gujarat) and architected to scale across **All India**.
 
-First, run the development server:
+## Key Features
+- **100% Guest-Accessible Public Discovery**: Browse offers, search, filter by city/locality/radius (5–50 km)/category/discount/price, inspect business profiles, and view offer details with zero login required.
+- **Location & City Engine**: Manual selection for Ahmedabad & Gandhinagar, locality filtering, optional browser geolocation (never forced), and accurate Haversine distances only when coordinates are present.
+- **Offer Lifecycle & Moderation Engine**: Business owners submit offers as `DRAFT` or `PENDING`. Admins approve or reject (with mandatory reason). Approved offers transition through `UPCOMING`, `ACTIVE`, and `EXPIRED` automatically based on validity dates.
+- **Four Role-Based Dashboards**:
+  - **Customer**: `/dashboard/customer`
+  - **Business Owner**: `/dashboard/business`
+  - **Admin**: `/dashboard/admin`
+  - **Super Admin**: `/dashboard/super-admin`
+- **Smart User Profile, Avatar & Photo Crop System** (`/profile`):
+  - Select **Female Avatar**, **Male Avatar**, **Neutral Avatar**, or **Upload My Own Photo** (JPG, JPEG, PNG, WEBP up to 2 MB).
+  - Interactive circular pan, zoom in/out, and HTML5 Canvas crop before upload.
+  - Replace uploaded photo or remove uploaded photo to restore the selected default avatar.
+
+## Quick Start (Local Demo Sandbox Mode)
+When Supabase environment variables are not configured, LocalHub runs transparently in **Demo Sandbox Mode** with a persistent local database in `.localhub-data/` and clearly labeled `DEMO` records.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Demo Sandbox Accounts (Password: `Demo@1234`)
+- **Customer**: `aarav@localhub.demo`
+- **Customer 2**: `priya@localhub.demo`
+- **Business Owner**: `owner@localhub.demo`
+- **Admin**: `admin@localhub.demo`
+- **Super Admin**: `superadmin@localhub.demo`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Production Deployment & Supabase Setup
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for full Supabase SQL migrations, RLS & Storage bucket instructions, environment variables, and production build steps.

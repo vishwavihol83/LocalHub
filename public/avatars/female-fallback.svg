@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <rect width="200" height="200" rx="100" fill="#EEF4FF"/>
+  <circle cx="100" cy="100" r="96" fill="url(#bgF)"/>
+  <path d="M52 178C56 144 74 130 100 130C126 130 144 144 148 178" fill="#2457D6"/>
+  <path d="M84 128H116V142C116 149 109 154 100 154C91 154 84 149 84 142V128Z" fill="#D99B78"/>
+  <path d="M62 84C62 56 79 42 100 42C121 42 138 56 138 84V116C138 124 132 130 124 130H76C68 130 62 124 62 116V84Z" fill="#1E293B"/>
+  <ellipse cx="100" cy="86" rx="28" ry="33" fill="#E4A986"/>
+  <path d="M72 78C72 58 84 48 100 48C116 48 128 58 128 78C121 67 112 63 100 63C88 63 79 67 72 78Z" fill="#1E293B"/>
+  <circle cx="89" cy="86" r="2.8" fill="#172033"/>
+  <circle cx="111" cy="86" r="2.8" fill="#172033"/>
+  <circle cx="100" cy="76" r="1.8" fill="#2457D6"/>
+  <path d="M91 102C95 106 105 106 109 102" stroke="#9A5B44" stroke-width="2.6" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="bgF" x1="20" y1="10" x2="180" y2="190" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EEF4FF"/>
+      <stop offset="1" stop-color="#DCE8FF"/>
+    </linearGradient>
+  </defs>
+</svg>

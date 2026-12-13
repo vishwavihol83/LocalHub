@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="url(#g6)"/>
+  <circle cx="660" cy="330" r="160" fill="#FFFFFF" fill-opacity="0.1"/>
+  <rect x="64" y="72" width="165" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.16"/>
+  <text x="90" y="95" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="14" font-weight="600">EDUCATION</text>
+  <g transform="translate(475, 100)">
+    <rect x="0" y="15" width="240" height="220" rx="28" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.24"/>
+    <path d="M120 68L200 106L120 144L40 106L120 68Z" fill="#FFFFFF"/>
+    <path d="M72 126V166C72 178 93 188 120 188C147 188 168 178 168 166V126" stroke="#EEF4FF" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <defs>
+    <linearGradient id="g6" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#14264B"/>
+    </linearGradient>
+  </defs>
+</svg>

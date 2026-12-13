@@ -5,7 +5,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { OfferCard } from '@/components/offers/OfferCard';
 import { getAuthenticatedUser } from '@/lib/auth-server';
-import { getDb, queryPublicLiveOffers } from '@/lib/store';
+import { fetchPublicLiveOffers, getLocationsData } from '@/lib/data-service';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,14 +15,14 @@ export default async function CategoryDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const db = getDb();
-  const category = db.categories.find((c) => c.slug === slug && c.is_active);
+  const locData = await getLocationsData(false);
+  const category = locData.categories.find((c) => c.slug === slug);
   if (!category) {
     notFound();
   }
 
   const user = await getAuthenticatedUser();
-  const offers = queryPublicLiveOffers({
+  const offers = await fetchPublicLiveOffers({
     categorySlug: category.slug,
     userId: user?.id || null,
   });

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { BadgeCheck, MapPin, ArrowRight } from 'lucide-react';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
-import { listPublicBusinesses } from '@/lib/store';
+import { fetchPublicBusinesses } from '@/lib/data-service';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +13,7 @@ export default async function BusinessesDirectoryPage({
 }) {
   const params = await searchParams;
   const citySlug = typeof params.city === 'string' ? params.city : undefined;
-  const businesses = listPublicBusinesses({ citySlug });
+  const businesses = await fetchPublicBusinesses({ citySlug });
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F9FC]">

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth-server';
+import { isSupabaseConfigured } from '@/lib/env';
+import { sbGetAdminOverview } from '@/lib/supabase-db';
 import {
   enrichBusiness,
   enrichOffer,
@@ -11,6 +13,11 @@ export async function GET() {
   const auth = await requireRole(['admin', 'super_admin']);
   if ('error' in auth) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  if (isSupabaseConfigured()) {
+    const data = await sbGetAdminOverview(auth.user);
+    return NextResponse.json(data);
   }
 
   const db = getDb();

@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { queryPublicLiveOffers } from '@/lib/store';
+import { fetchPublicLiveOffers } from '@/lib/data-service';
 import { ExploreOffersClient } from '@/components/explore/ExploreOffersClient';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export default async function ExplorePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const initialOffers = queryPublicLiveOffers({
+  const initialOffers = await fetchPublicLiveOffers({
     citySlug: typeof params.city === 'string' ? params.city : undefined,
     localitySlug: typeof params.locality === 'string' ? params.locality : undefined,
     categorySlug: typeof params.category === 'string' ? params.category : undefined,

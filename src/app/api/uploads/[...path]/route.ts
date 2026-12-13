@@ -1,12 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 import { NextResponse } from 'next/server';
-import { UPLOADS_DIR } from '@/lib/store';
+import { canUseLocalDiskStorage, UPLOADS_DIR } from '@/lib/store';
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ path: string[] }> }
 ) {
+  if (!canUseLocalDiskStorage()) {
+    return new NextResponse('Not Found', { status: 404 });
+  }
+
   const segments = (await context.params).path;
   if (!segments || segments.length === 0) {
     return new NextResponse('Not Found', { status: 404 });

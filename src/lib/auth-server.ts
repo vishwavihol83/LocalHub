@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { isSupabaseConfigured } from './env';
 import { createSupabaseServerClient } from './supabase/server';
 import { getLocalSessionFromCookies } from './session';
-import { getLocalUserById, getDb, saveDb } from './store';
+import { getLocalUserById } from './store';
 import { getDefaultAvatarUrl } from './avatars';
 import type { AvatarPreference, UserProfile, UserRole } from './types';
 
@@ -113,9 +113,4 @@ export async function getLocationPreferenceCookie(): Promise<{
     lat: null,
     lng: null,
   };
-}
-
-export function ensureDemoAdminSeeded(): void {
-  const db = getDb();
-  saveDb(db);
 }

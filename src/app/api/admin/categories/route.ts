@@ -1,6 +1,9 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth-server';
+import { isSupabaseConfigured } from '@/lib/env';
+import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { slugify } from '@/lib/lifecycle';
 import { appendAuditLog, getDb, saveDb } from '@/lib/store';
 
@@ -18,6 +21,46 @@ export async function POST(request: Request) {
         { error: 'Category name is required.' },
         { status: 400 }
       );
+    }
+
+    if (isSupabaseConfigured()) {
+      const client =
+        createSupabaseAdminClient() || (await createSupabaseServerClient());
+      const { count } = await client
+        .from('categories')
+        .select('*', { count: 'exact', head: true });
+      const { data: cat, error } = await client
+        .from('categories')
+        .insert({
+          name,
+          slug: slugify(name),
+          icon: String(body.icon || 'tag'),
+          description: body.description ? String(body.description).trim() : null,
+          color: String(body.color || '#2457D6'),
+          display_order: (count || 0) + 1,
+          is_active: true,
+        })
+        .select('*')
+        .single();
+
+      if (error || !cat) {
+        return NextResponse.json(
+          { error: error?.message || 'Category already exists.' },
+          { status: 400 }
+        );
+      }
+
+      await client.from('audit_logs').insert({
+        actor_id: auth.user.id,
+        actor_email: auth.user.email,
+        actor_role: auth.user.role,
+        action: 'CATEGORY_CREATED',
+        resource_type: 'category',
+        resource_id: cat.id,
+        metadata: { name: cat.name },
+      });
+
+      return NextResponse.json({ category: cat }, { status: 201 });
     }
 
     const db = getDb();
@@ -61,6 +104,41 @@ export async function PATCH(request: Request) {
 
   try {
     const body = await request.json();
+
+    if (isSupabaseConfigured()) {
+      const client =
+        createSupabaseAdminClient() || (await createSupabaseServerClient());
+      const patch: Record<string, unknown> = {};
+      if (typeof body.is_active === 'boolean') patch.is_active = body.is_active;
+      if (typeof body.name === 'string' && body.name.trim())
+        patch.name = body.name.trim();
+      if (typeof body.description === 'string')
+        patch.description = body.description.trim();
+
+      const { data: cat, error } = await client
+        .from('categories')
+        .update(patch)
+        .eq('id', body.id)
+        .select('*')
+        .single();
+      if (error || !cat) {
+        return NextResponse.json(
+          { error: error?.message || 'Category not found.' },
+          { status: 404 }
+        );
+      }
+      await client.from('audit_logs').insert({
+        actor_id: auth.user.id,
+        actor_email: auth.user.email,
+        actor_role: auth.user.role,
+        action: 'CATEGORY_UPDATED',
+        resource_type: 'category',
+        resource_id: cat.id,
+        metadata: { name: cat.name, is_active: cat.is_active },
+      });
+      return NextResponse.json({ category: cat });
+    }
+
     const db = getDb();
     const cat = db.categories.find((c) => c.id === body.id);
     if (!cat) {

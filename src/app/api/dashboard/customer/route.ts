@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-server';
+import { isSupabaseConfigured } from '@/lib/env';
+import { sbGetCustomerDashboard } from '@/lib/supabase-db';
 import {
   getDb,
   listUserFavourites,
@@ -10,6 +12,11 @@ export async function GET() {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  if (isSupabaseConfigured()) {
+    const data = await sbGetCustomerDashboard(user.id);
+    return NextResponse.json({ user, ...data });
   }
 
   const db = getDb();

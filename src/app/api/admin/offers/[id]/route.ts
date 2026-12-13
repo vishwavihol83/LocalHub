@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth-server';
+import { isSupabaseConfigured } from '@/lib/env';
+import { sbModerateOffer } from '@/lib/supabase-db';
 import { moderateOfferByAdmin } from '@/lib/store';
 
 export async function POST(
@@ -28,7 +30,10 @@ export async function POST(
       return NextResponse.json({ error: 'Invalid action.' }, { status: 400 });
     }
 
-    const res = moderateOfferByAdmin(auth.user, id, action, reason);
+    const res = isSupabaseConfigured()
+      ? await sbModerateOffer(auth.user, id, action, reason)
+      : moderateOfferByAdmin(auth.user, id, action, reason);
+
     if (res.error) {
       return NextResponse.json({ error: res.error }, { status: 400 });
     }

@@ -2,16 +2,16 @@ import Link from 'next/link';
 import { ArrowRight, Tag } from 'lucide-react';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
-import { getDb, queryPublicLiveOffers } from '@/lib/store';
+import { fetchPublicLiveOffers, getLocationsData } from '@/lib/data-service';
 
 export const dynamic = 'force-dynamic';
 
-export default function CategoriesPage() {
-  const db = getDb();
-  const categories = db.categories
-    .filter((c) => c.is_active)
-    .sort((a, b) => a.display_order - b.display_order);
-  const liveOffers = queryPublicLiveOffers();
+export default async function CategoriesPage() {
+  const [locData, liveOffers] = await Promise.all([
+    getLocationsData(false),
+    fetchPublicLiveOffers(),
+  ]);
+  const categories = locData.categories;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F9FC]">

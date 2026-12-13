@@ -1,11 +1,17 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser, requireRole } from '@/lib/auth-server';
+import { isSupabaseConfigured } from '@/lib/env';
 import { validateOfferSubmission } from '@/lib/lifecycle';
 import {
-  createBusinessOffer,
-  getDb,
-  queryPublicLiveOffers,
-} from '@/lib/store';
+  fetchPublicBusinesses,
+  fetchPublicLiveOffers,
+  getLocationsData,
+  trackOfferView,
+} from '@/lib/data-service';
+import { sbCreateOffer } from '@/lib/supabase-db';
+import { createBusinessOffer } from '@/lib/store';
+
+void trackOfferView;
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -37,7 +43,7 @@ export async function GET(request: Request) {
     | 'highest_discount'
     | 'ending_soon';
 
-  const offers = queryPublicLiveOffers({
+  const offers = await fetchPublicLiveOffers({
     citySlug,
     localitySlug,
     categorySlug,
@@ -52,8 +58,12 @@ export async function GET(request: Request) {
   });
 
   if (searchParams.get('suggest') === '1') {
-    const db = getDb();
     const q = (search || '').trim().toLowerCase();
+    const [businesses, locData] = await Promise.all([
+      fetchPublicBusinesses({ search }),
+      getLocationsData(false),
+    ]);
+
     const offerSuggestions = offers.slice(0, 5).map((o) => ({
       type: 'offer' as const,
       id: o.id,
@@ -61,22 +71,15 @@ export async function GET(request: Request) {
       label: o.title,
       sublabel: `${o.business.name} • ${o.discount_label}`,
     }));
-    const businessSuggestions = db.businesses
-      .filter(
-        (b) =>
-          b.verification_status === 'approved' &&
-          (!q || b.name.toLowerCase().includes(q))
-      )
-      .slice(0, 3)
-      .map((b) => ({
-        type: 'business' as const,
-        id: b.id,
-        slug: b.slug,
-        label: b.name,
-        sublabel: 'Verified Business',
-      }));
-    const categorySuggestions = db.categories
-      .filter((c) => c.is_active && (!q || c.name.toLowerCase().includes(q)))
+    const businessSuggestions = businesses.slice(0, 3).map((b) => ({
+      type: 'business' as const,
+      id: b.id,
+      slug: b.slug,
+      label: b.name,
+      sublabel: 'Verified Business',
+    }));
+    const categorySuggestions = locData.categories
+      .filter((c) => !q || c.name.toLowerCase().includes(q))
       .slice(0, 3)
       .map((c) => ({
         type: 'category' as const,
@@ -111,7 +114,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: validationError }, { status: 400 });
     }
 
-    const result = createBusinessOffer(auth.user, {
+    const payload = {
       business_id: String(body.business_id || ''),
       title: String(body.title),
       description: String(body.description),
@@ -136,7 +139,11 @@ export async function POST(request: Request) {
       terms: String(body.terms),
       redemption_instructions: String(body.redemption_instructions),
       save_as_draft: Boolean(body.save_as_draft),
-    });
+    };
+
+    const result = isSupabaseConfigured()
+      ? await sbCreateOffer(auth.user, payload)
+      : createBusinessOffer(auth.user, payload);
 
     if (result.error || !result.offer) {
       return NextResponse.json(

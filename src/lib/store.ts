@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { isServerlessReadOnlyEnv } from './env';
 import { createInitialSeedDatabase, type LocalHubDatabase } from './seed-demo';
 import { calculateDistanceKm } from './geo';
 import {
@@ -35,9 +36,25 @@ declare global {
   var __localhubDbCache: LocalHubDatabase | undefined;
 }
 
-function ensureDirs() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+export function canUseLocalDiskStorage(): boolean {
+  if (isServerlessReadOnlyEnv()) return false;
+  try {
+    fs.accessSync(process.cwd(), fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function ensureDirs(): boolean {
+  if (!canUseLocalDiskStorage()) return false;
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function getDb(): LocalHubDatabase {
@@ -45,17 +62,18 @@ export function getDb(): LocalHubDatabase {
     return globalThis.__localhubDbCache;
   }
 
-  ensureDirs();
-  if (fs.existsSync(DB_FILE)) {
+  if (canUseLocalDiskStorage()) {
     try {
-      const raw = fs.readFileSync(DB_FILE, 'utf8');
-      const parsed = JSON.parse(raw) as LocalHubDatabase;
-      if (parsed && Array.isArray(parsed.offers) && Array.isArray(parsed.users)) {
-        globalThis.__localhubDbCache = parsed;
-        return parsed;
+      if (fs.existsSync(DB_FILE)) {
+        const raw = fs.readFileSync(DB_FILE, 'utf8');
+        const parsed = JSON.parse(raw) as LocalHubDatabase;
+        if (parsed && Array.isArray(parsed.offers) && Array.isArray(parsed.users)) {
+          globalThis.__localhubDbCache = parsed;
+          return parsed;
+        }
       }
     } catch {
-      // Fallback to fresh seed if file is corrupted
+      // Fallback to fresh seed if file is unreadable or corrupted
     }
   }
 
@@ -66,8 +84,8 @@ export function getDb(): LocalHubDatabase {
 
 export function saveDb(db: LocalHubDatabase): void {
   globalThis.__localhubDbCache = db;
+  if (!ensureDirs()) return;
   try {
-    ensureDirs();
     fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
   } catch {
     // Graceful fallback if filesystem is read-only

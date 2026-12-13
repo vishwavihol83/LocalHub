@@ -11,7 +11,11 @@ import {
   isValidAvatarPreference,
   MAX_AVATAR_BYTES,
 } from '@/lib/avatars';
-import { updateLocalUserAvatar, UPLOADS_DIR } from '@/lib/store';
+import {
+  canUseLocalDiskStorage,
+  updateLocalUserAvatar,
+  UPLOADS_DIR,
+} from '@/lib/store';
 
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
@@ -99,6 +103,22 @@ export async function POST(request: Request) {
           );
         }
         return NextResponse.json({ user: updatedProfile });
+      }
+
+      if (!canUseLocalDiskStorage()) {
+        // Serverless read-only fallback without Supabase Storage: keep validated data URL in memory only
+        const dataUrl = `data:${file.type};base64,${buffer.toString('base64')}`;
+        const result = updateLocalUserAvatar(user.id, {
+          avatar_type: 'uploaded',
+          avatar_url: dataUrl,
+        });
+        if (result.error || !result.user) {
+          return NextResponse.json(
+            { error: result.error || 'Failed to save avatar.' },
+            { status: 400 }
+          );
+        }
+        return NextResponse.json({ user: result.user });
       }
 
       const userUploadDir = path.join(UPLOADS_DIR, user.id);

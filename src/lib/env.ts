@@ -4,8 +4,9 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(
     url &&
       anonKey &&
-      url.startsWith('https://') &&
-      !url.includes('your-project')
+      (url.startsWith('https://') || url.startsWith('http://')) &&
+      !url.includes('your-project') &&
+      !url.includes('YOUR_PROJECT')
   );
 }
 
@@ -16,6 +17,17 @@ export function isSupabaseServiceConfigured(): boolean {
   );
 }
 
+export function isServerlessReadOnlyEnv(): boolean {
+  if (process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV)) {
+    return true;
+  }
+  const cwd = process.cwd();
+  if (cwd === '/var/task' || cwd.startsWith('/var/task/')) {
+    return true;
+  }
+  return false;
+}
+
 export function getSessionSecret(): string {
   return (
     process.env.LOCALHUB_SESSION_SECRET?.trim() ||
@@ -24,5 +36,9 @@ export function getSessionSecret(): string {
 }
 
 export function getSiteUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'http://localhost:3000';
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) return explicit;
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) return `https://${vercelUrl}`;
+  return 'http://localhost:3000';
 }

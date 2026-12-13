@@ -12,7 +12,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { OfferCard } from '@/components/offers/OfferCard';
 import { getAuthenticatedUser } from '@/lib/auth-server';
-import { getPublicBusinessDetail } from '@/lib/store';
+import { fetchPublicBusinessDetail } from '@/lib/data-service';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +23,7 @@ export default async function BusinessProfilePage({
 }) {
   const { slug } = await params;
   const user = await getAuthenticatedUser();
-  const detail = getPublicBusinessDetail(slug, { userId: user?.id || null });
+  const detail = await fetchPublicBusinessDetail(slug, { userId: user?.id || null });
 
   if (!detail) {
     notFound();

@@ -31,8 +31,30 @@ import type {
 } from './types';
 import type { OfferQueryParams } from './store';
 
-async function getReaderClient() {
-  return (await createSupabaseAdminClient()) || (await createSupabaseServerClient());
+async function getPublicClient() {
+  return createSupabaseServerClient();
+}
+
+async function getPrivilegedClient() {
+  return createSupabaseAdminClient() || (await createSupabaseServerClient());
+}
+
+function logSupabaseError(
+  context: string,
+  error: {
+    code?: string;
+    message?: string;
+    details?: string;
+    hint?: string;
+  } | null | undefined
+) {
+  if (!error) return;
+  console.error(`[LocalHub Supabase] ${context}`, {
+    code: error.code || null,
+    message: error.message || 'Unknown error',
+    details: error.details || null,
+    hint: error.hint || null,
+  });
 }
 
 function mapOfferView(
@@ -88,8 +110,13 @@ function mapOfferView(
   };
 }
 
-async function fetchOfferRelations(userId?: string | null) {
-  const client = await getReaderClient();
+async function fetchOfferRelations(
+  userId?: string | null,
+  usePrivileged = false
+) {
+  const client = usePrivileged
+    ? await getPrivilegedClient()
+    : await getPublicClient();
   const [bizRes, catRes, cityRes, locRes, imgRes, favRes] = await Promise.all([
     client.from('businesses').select('*'),
     client.from('categories').select('*').order('display_order'),
@@ -98,8 +125,15 @@ async function fetchOfferRelations(userId?: string | null) {
     client.from('offer_images').select('*').order('display_order'),
     userId
       ? client.from('favourites').select('offer_id').eq('user_id', userId)
-      : Promise.resolve({ data: [] as Array<{ offer_id: string }> }),
+      : Promise.resolve({ data: [] as Array<{ offer_id: string }>, error: null }),
   ]);
+
+  logSupabaseError('fetchOfferRelations.businesses', bizRes.error);
+  logSupabaseError('fetchOfferRelations.categories', catRes.error);
+  logSupabaseError('fetchOfferRelations.cities', cityRes.error);
+  logSupabaseError('fetchOfferRelations.localities', locRes.error);
+  logSupabaseError('fetchOfferRelations.offer_images', imgRes.error);
+  logSupabaseError('fetchOfferRelations.favourites', favRes.error);
 
   const businesses = new Map<string, Business>();
   for (const b of (bizRes.data || []) as Business[]) businesses.set(b.id, b);
@@ -128,7 +162,9 @@ async function fetchOfferRelations(userId?: string | null) {
 }
 
 export async function sbListLocations(includeInactive = false) {
-  const client = await getReaderClient();
+  const client = includeInactive
+    ? await getPrivilegedClient()
+    : await getPublicClient();
   let citiesQuery = client.from('cities').select('*').order('display_order');
   let locQuery = client.from('localities').select('*');
   let catQuery = client.from('categories').select('*').order('display_order');
@@ -145,6 +181,10 @@ export async function sbListLocations(includeInactive = false) {
     catQuery,
   ]);
 
+  logSupabaseError('sbListLocations.cities', citiesRes.error);
+  logSupabaseError('sbListLocations.localities', locRes.error);
+  logSupabaseError('sbListLocations.categories', catRes.error);
+
   return {
     cities: (citiesRes.data || []) as City[],
     localities: (locRes.data || []) as Locality[],
@@ -155,11 +195,13 @@ export async function sbListLocations(includeInactive = false) {
 export async function sbQueryPublicLiveOffers(
   params: OfferQueryParams = {}
 ): Promise<OfferView[]> {
-  const client = await getReaderClient();
+  const client = await getPublicClient();
   const [offersRes, maps] = await Promise.all([
     client.from('offers').select('*').eq('workflow_status', 'APPROVED'),
-    fetchOfferRelations(params.userId),
+    fetchOfferRelations(params.userId, false),
   ]);
+
+  logSupabaseError('sbQueryPublicLiveOffers.offers', offersRes.error);
 
   const now = new Date();
   const q = params.search?.trim().toLowerCase() || '';
@@ -290,7 +332,9 @@ export async function sbGetPublicOfferDetail(
     includeInternal?: boolean;
   }
 ): Promise<OfferView | null> {
-  const client = await getReaderClient();
+  const client = opts?.includeInternal
+    ? await getPrivilegedClient()
+    : await getPublicClient();
   const isUuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       slugOrId
@@ -301,10 +345,12 @@ export async function sbGetPublicOfferDetail(
     .eq(isUuid ? 'id' : 'slug', slugOrId)
     .maybeSingle();
 
+  logSupabaseError('sbGetPublicOfferDetail.offer', offerRes.error);
+
   const offer = offerRes.data as Offer | null;
   if (!offer) return null;
 
-  const maps = await fetchOfferRelations(opts?.userId);
+  const maps = await fetchOfferRelations(opts?.userId, Boolean(opts?.includeInternal));
   const biz = maps.businesses.get(offer.business_id);
   if (!biz) return null;
 
@@ -357,11 +403,13 @@ export async function sbListPublicBusinesses(opts?: {
   fromLat?: number | null;
   fromLng?: number | null;
 }): Promise<BusinessView[]> {
-  const client = await getReaderClient();
+  const client = await getPublicClient();
   const [offersRes, maps] = await Promise.all([
     client.from('offers').select('*'),
-    fetchOfferRelations(null),
+    fetchOfferRelations(null, false),
   ]);
+
+  logSupabaseError('sbListPublicBusinesses.offers', offersRes.error);
 
   const offers = (offersRes.data || []) as Offer[];
   const q = opts?.search?.trim().toLowerCase() || '';
@@ -423,7 +471,7 @@ export async function sbGetPublicBusinessDetail(
   slugOrId: string,
   opts?: { fromLat?: number | null; fromLng?: number | null; userId?: string | null }
 ): Promise<{ business: BusinessView; offers: OfferView[] } | null> {
-  const client = await getReaderClient();
+  const client = await getPublicClient();
   const isUuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       slugOrId
@@ -436,13 +484,17 @@ export async function sbGetPublicBusinessDetail(
     .eq('verification_status', 'approved')
     .maybeSingle();
 
+  logSupabaseError('sbGetPublicBusinessDetail.business', bizRes.error);
+
   const b = bizRes.data as Business | null;
   if (!b) return null;
 
   const [offersRes, maps] = await Promise.all([
     client.from('offers').select('*').eq('business_id', b.id),
-    fetchOfferRelations(opts?.userId),
+    fetchOfferRelations(opts?.userId, false),
   ]);
+
+  logSupabaseError('sbGetPublicBusinessDetail.offers', offersRes.error);
 
   const city = maps.cities.get(b.city_id);
   if (!city) return null;
@@ -483,11 +535,13 @@ export async function sbGetPublicBusinessDetail(
 
 export async function sbListFavourites(userId: string): Promise<OfferView[]> {
   const supabase = await createSupabaseServerClient();
-  const { data: favRows } = await supabase
+  const { data: favRows, error: favErr } = await supabase
     .from('favourites')
     .select('offer_id')
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
+
+  logSupabaseError('sbListFavourites.favourites', favErr);
 
   const offerIds = ((favRows || []) as Array<{ offer_id: string }>).map(
     (r) => r.offer_id
@@ -496,8 +550,10 @@ export async function sbListFavourites(userId: string): Promise<OfferView[]> {
 
   const [offersRes, maps] = await Promise.all([
     supabase.from('offers').select('*').in('id', offerIds),
-    fetchOfferRelations(userId),
+    fetchOfferRelations(userId, false),
   ]);
+
+  logSupabaseError('sbListFavourites.offers', offersRes.error);
 
   const offerMap = new Map<string, Offer>();
   for (const o of (offersRes.data || []) as Offer[]) offerMap.set(o.id, o);
@@ -569,8 +625,12 @@ export async function sbGetCustomerDashboard(userId: string) {
       .select('*')
       .eq('user_id', userId)
       .order('created_at', { ascending: false }),
-    fetchOfferRelations(userId),
+    fetchOfferRelations(userId, false),
   ]);
+
+  logSupabaseError('sbGetCustomerDashboard.recently_viewed', recentRes.error);
+  logSupabaseError('sbGetCustomerDashboard.reports', reportsRes.error);
+  logSupabaseError('sbGetCustomerDashboard.notifications', notifsRes.error);
 
   const recentIds = ((recentRes.data || []) as Array<{ offer_id: string }>).map(
     (r) => r.offer_id
@@ -640,8 +700,12 @@ export async function sbGetBusinessDashboard(user: UserProfile) {
       .eq('user_id', user.id)
       .order('created_at', { ascending: false }),
     sbListLocations(false),
-    fetchOfferRelations(user.id),
+    fetchOfferRelations(user.id, false),
   ]);
+
+  logSupabaseError('sbGetBusinessDashboard.businesses', bizRes.error);
+  logSupabaseError('sbGetBusinessDashboard.offers', offersRes.error);
+  logSupabaseError('sbGetBusinessDashboard.notifications', notifsRes.error);
 
   const rawBusinesses = (bizRes.data || []) as Business[];
   const rawOffers = (offersRes.data || []) as Offer[];
@@ -833,7 +897,7 @@ export async function sbCreateOffer(
 }
 
 export async function sbGetAdminOverview(user: UserProfile) {
-  const client = await getReaderClient();
+  const client = await getPrivilegedClient();
   const [
     offersRes,
     usersRes,
@@ -861,8 +925,16 @@ export async function sbGetAdminOverview(user: UserProfile) {
       .limit(100),
     client.from('platform_settings').select('*'),
     sbListLocations(true),
-    fetchOfferRelations(user.id),
+    fetchOfferRelations(user.id, true),
   ]);
+
+  logSupabaseError('sbGetAdminOverview.offers', offersRes.error);
+  logSupabaseError('sbGetAdminOverview.profiles', usersRes.error);
+  logSupabaseError('sbGetAdminOverview.reports', reportsRes.error);
+  logSupabaseError('sbGetAdminOverview.approval_history', histRes.error);
+  logSupabaseError('sbGetAdminOverview.admin_roles', rolesRes.error);
+  logSupabaseError('sbGetAdminOverview.audit_logs', auditRes.error);
+  logSupabaseError('sbGetAdminOverview.platform_settings', settingsRes.error);
 
   const rawOffers = (offersRes.data || []) as Offer[];
   const offers = rawOffers
@@ -936,7 +1008,7 @@ export async function sbModerateOffer(
     return { error: 'Forbidden: Only admins can moderate offers.' };
   }
 
-  const client = await getReaderClient();
+  const client = await getPrivilegedClient();
   const { data: existing } = await client
     .from('offers')
     .select('*')
@@ -1038,7 +1110,7 @@ export async function sbModerateBusiness(
   if (adminUser.role !== 'admin' && adminUser.role !== 'super_admin') {
     return { error: 'Forbidden' };
   }
-  const client = await getReaderClient();
+  const client = await getPrivilegedClient();
   const { data: existing } = await client
     .from('businesses')
     .select('*')
@@ -1109,7 +1181,7 @@ export async function sbUpdateUserRole(
   userId: string,
   role: UserRole
 ) {
-  const client = await getReaderClient();
+  const client = await getPrivilegedClient();
   const { data: prev } = await client
     .from('profiles')
     .select('role')

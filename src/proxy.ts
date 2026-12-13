@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/env';
+import { createSupabaseSafeFetch } from '@/lib/supabase/fetch';
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({
@@ -13,10 +14,16 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  if (!url || !anonKey) {
+    return response;
+  }
 
   const supabase = createServerClient(url, anonKey, {
+    global: {
+      fetch: createSupabaseSafeFetch(),
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll();
